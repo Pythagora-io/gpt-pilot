@@ -273,11 +273,12 @@ class BaseLLMClient:
                 request_log.error = str(f"Rate limit error: {err}")
                 request_log.status = LLMRequestStatus.ERROR
                 wait_time = self.rate_limit_sleep(err)
-                if wait_time:
-                    message = f"We've hit {self.config.provider.value} rate limit. Sleeping for {wait_time.seconds} seconds..."
+                if wait_time is not None:
+                    delay = max(0.0, wait_time.total_seconds())
+                    message = f"We've hit {self.config.provider.value} rate limit. Sleeping for {delay} seconds..."
                     if self.error_handler:
                         await self.error_handler(LLMError.RATE_LIMITED, message)
-                    await asyncio.sleep(wait_time.seconds)
+                    await asyncio.sleep(delay)
                     continue
                 else:
                     # RateLimitError that shouldn't be retried, eg. insufficient funds
